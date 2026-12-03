@@ -102,7 +102,76 @@
 # Bila hasil terverifikasi 3 Des sebelum submit, penukaran tetap dimungkinkan (V2).
 
 ## L4 — QC (3 Des ~02:40 UTC)
-# H1 Capitol: assets/media-generation-hero1-capitol-0-241ef6cb-d8d2-4806-b9bd-19a026dd740d.png
+# Verifikasi lokal (oleh builder, dari disk + render):
+# - entry.png 1024×1024 PNG, 431.232 byte ≤ 1 MiB ✓ (PNG, bukan JPEG).
+# - 2 run generate.py byte-identik (sha256 4ff71712d4b8d4276503e4bec2743124257ecbb61ffa37bd453f0df90dea0d71) ✓.
+# - main.ts 2 run byte-identik, sha sama dengan entry.png ✓.
+# - Hitung: hero 3 + kartu 10 + MORE 19 = 32 cerita; pin peta 28 + legenda 4 = 32;
+#   strip region 7+2+6+4+2+5+2+2+2 = 32 ✓ (semua cocok).
+# - 5 aturan keras: (1) isi penuh — tidak ada zona kosong (66,4% piksel krem
+#   adalah latar antar-elemen, bukan area kosong); (2) gambar terpotong tepat
+#   di tile (paste koordinat eksak); (3) tidak ada label menutupi gambar
+#   (semua teks di zona teks); (4) margin luar 16px, celah antar-zona ≥8px;
+#   (5) konsep beda bentuk dari pemenang ni21 (banner lead vs 3 hero sejajar).
+# - 390px: masthead, tanggal, semua headline, angka besar, strip region,
+#   struktur MORE/peta/DATE CHECK terbaca; teks 16px di batas keterbacaan
+#   (tier kata-per-kata NV-18.3 terpenuhi untuk masthead/tanggal/headline/
+#   judul zona/angka besar).
+# - Ronde 1 menemukan 3 cacat → diperbaiki (K10): crop H3, siluet peta,
+#   thumb pesawat. Ronde 2: semua crop dicek ulang (H1, H3, kartu kiri+kanan,
+#   peta, MORE/DATE CHECK) — LULUS.
+# - PENYIMPANGAN TERCATAT (dilaporkan ke sesi utama, bukan disembunyikan):
+#   nomor pin peta 12px (floor 16px) — lihat K3.
+# - Rajya Sabha: TIDAK ditukar (K11) — hasil belum terverifikasi.
+# - Kit check + bundle: menunggu sesi utama (subagent tidak boleh bundle
+#   sendiri — usage rows baru ditulis setelah run selesai, RULES.txt).
+#   Bundle --dry-run dijalankan untuk verifikasi sesi ditemukan (lihat laporan).
+
+## L5 — Repo + bundle dry-run + kit check (3 Des ~02:50 UTC)
+# Repo: https://github.com/oraybora-source/news-image-20261203-v1
+#   dibuat 2026-12-03T00:40:13Z (setelah buka 00:00:00Z) ✓, publik ✓.
+#   Commit b6e0e478b042c2bf8ba7aef203d31965ccf2a9d4 (main), 15 file, 8.112.128 byte.
+#   Isi: main.ts (31 baris, 2× tulis), entry.png, generate.py (653 baris),
+#   README.md, LICENSE (MIT, SPDX), .makefun/owner.json (HBoMuuEjkLr5c9Pne2sYJsYnSMe5m2bsEvjm3hYrWfoS),
+#   assets/ (3 hero), docs/ (brief, board, build-log, research).
+# Kit check (tanpa transkrip — bundle milik sesi utama):
+#   PASS: competition_open, snapshot (dalam caps), license_osi (MIT),
+#         entrypoint (main.ts, node22).
+#   FAIL: transcripts_present (tidak ada transkrip — diharapkan; bundle oleh sesi utama).
+#   14 skipped (semua cek transkrip). 5 dicek saat submit (repo_public,
+#   repo_owner, repo_created_after_open, commit_in_repo, duplicate_snapshot —
+#   semuanya terpenuhi dari fakta: publik, owner.json ter-commit, dibuat
+#   00:40 UTC, commit b6e0e47 ter-push, file orisinal).
+#   Catatan check: 988 baris terhitung, 2 baris starter kit dikeluarkan
+#   (main.ts memakai pola import starter); tanpa transkrip semuanya "absent".
+# Bundle --dry-run (exit 0): menemukan TEPAT 2 sesi — induk
+#   4d07c38e-0974-4425-bff4-e0cd1115375c (18 turn, 59 baris) + subagent ini
+#   67ef351c-2617-49d7-9ca6-4e3c68f09dc1 (97 turn, 429 baris).
+#   Instruction files: system_prompt.md + AGENTS.md.
+#   0 usage rows attached (diharapkan — ditulis setelah run selesai).
+#   Peringatan untuk sesi utama saat bundle nyata: (a) run-record prompt
+#   terbaca "Gas, lanjut gabung transkrip" dari sesi induk — pastikan prompt
+#   run record = prompt pembuka milik Kevin untuk build ini; (b) pencarian
+#   sesi berhenti di budget (2000 file) + 1 sesi >256 MiB tidak dicari —
+#   bila check nyata meminta sesi yang menulis file yang build ini baca,
+#   tambahkan dengan --session; (c) 3 sesi tiny-spreadsheet 2 Des (sebelum
+#   buka) SUDAH dikeluarkan dengan benar (thinking_in_window).
+# SUBMIT: TIDAK dilakukan — menunggu Gas pemilik + owner lock (lihat bawah).
+
+## OPEN (untuk sesi utama)
+# 1. Owner lock art direction MASIH BELUM DIKUNCI PEMILIK — minta Gas lock
+#    sebelum submit (build L3 jalan di atas rubrik + tie-break sebagai dasar
+#    interim, sesuai rencana sesi utama; BUKAN pengganti lock).
+# 2. Bundle nyata + check + submit oleh sesi utama setelah run ini selesai:
+#    usage rows subagent baru ditulis saat run selesai; sesi utama menjalankan
+#    SELECT muse.db dengan agent_id induk + subagent ini, bundle dengan
+#    --muse-usage (+ --model <id persis dari usage row>), lalu check ulang
+#    sampai lolos, lalu submit (hanya setelah Gas pemilik).
+# 3. Penyimpangan tercatat: nomor pin peta 12px (floor 16px) — K3.
+# 4. Rajya Sabha: tidak ditukar (K11); bila hasil terverifikasi 3 Des sebelum
+#    submit, penukaran #29 → Delimitation Bill dimungkinkan (V2).
+
+## Hero images (digenerate di dalam sesi, L3)
 #   (flat editorial, krem + biru pucat, bendera merah, tanpa teks/orang — BAGUS)
 # H2 Kyiv: assets/media-generation-hero2-kyiv-0-65f916a5-867d-4382-a596-3002de8ae7e6.png
 #   (skyline Kyiv senja oranye, 3 kolom asap, tanpa teks/orang — BAGUS)
