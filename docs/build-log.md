@@ -1,188 +1,317 @@
-# Build Log — news-image-20261203 V1 (L3)
-# Rantai N (skill v1.25) | Build dimulai 3 Des 2026 ~02:10 UTC (09:10 WIB)
-# Builder: subagent 67ef351c-2617-49d7-9ca6-4e3c68f09dc1
+# Build Log — news-image-20261203 V1 REBUILD 2 (layout referensi ni29-v122-test)
 
-## L3 — KOREKSI GEOMETRI (temuan ukur, bukan tebakan)
-# Semua koreksi di bawah ini ditemukan dengan MENGUKUR lebar teks nyata (PIL,
-# Liberation/DejaVu/Noto 16–46px) di work/probe.py — anggaran L2 memakai
-# perkiraan karakter yang ternyata salah untuk MORE STORIES, strip angka, dan peta.
-# Board + anggaran diperbarui agar cocok dengan build; alasan tiap koreksi dicatat.
+Rebuild PENUH dari nol, Gas Kevin 4 Des 2026 04:50 WIB. Menggantikan ronde
+revisi (dibatalkan) — rebuild 1 tidak dilanjutkan, dibangun ulang dari nol di
+folder baru `build-v1-rebuild2/`. Skill rantai N (live v1.25): N1–N3 konten
+SUDAH terkunci dari build-v1 (tidak diriset ulang), L2–L5 di sesi ini.
+Referensi layout dilihat langsung + diukur piksel-per-piksel (profil baris
++ crop per zona) sebelum generator ditulis.
 
-### K1 — Masthead 92 → 78px; strip angka 44 → 58px (dua baris)
-# Strip angka satu baris tidak muat: "₹11,500 CR" saja 130–155px, label butuh
-# ~200px, sel cuma 198px. Solusi: angka 30px di atas, label 16px di bawah
-# (2 baris = 54px + celah). 14px diambil dari masthead (46+19px teks muat di 78px).
-# Layout vertikal baru: masthead 0–78, H1 78–268, H2/H3 268–428,
-# strip angka 428–486, strip region 486–518, kartu 518–788 (5 baris × 54px),
-# bawah 788–992, footer 992–1008. Total tetap 1008 + bingkai 16 = 1024.
-# Label strip angka dipendekkan (diukur, Serif 16px, sel 198px):
-# "KILLED IN UKRAINE" / "ELEPHANTS DEAD" / "FIRST MONTH OVER 2°C" /
-# "KENYA OIL FLOWS" / "TATA FOR AIR INDIA".
-# Angka memakai DejaVu Serif Bold 30px (kelimanya, demi konsistensi + ₹);
-# Liberation TIDAK punya glyph ₹ (probe: rupee=False).
+## L1 — Rantai + alat ukur
 
-### K2 — MORE STORIES: format 1 baris TIDAK MUAT di kolom 250px pada 16px
-# Anggaran L2 ("~48 karakter per kolom") SALAH: 16px nyata ≈ 7,6px/karakter,
-# kolom 250px hanya muat ~33 karakter TOTAL termasuk "[14] MOSCOW — ".
-# Semua 19 butir OVER (301–433px). Font condensed (Noto) hanya menghemat ~8%.
-# Solusi (bukan mengecilkan font — floor 16px dipertahankan):
-# - Zona MORE dilebarkan: peta 284→262px, DATE CHECK 162→146px,
-#   MORE 514→552px (2 kolom × 272px, celah 8px).
-# - Pemisah " — " DIHAPUS (kota merah tebal + fakta hitam sudah cukup jadi pemisah).
-# - Kota memakai Noto Sans Display Condensed Bold 16px (label daftar koran).
-# - Fakta dipadatkan jadi frasa ≤ ~25 karakter (siapa+apa tetap utuh;
-#   detail penuh tetap di research/qc-konten.md). Tiap baris DIUKUR generator
-#   dan assert ≤272px; butir yang gagal dipadatkan lagi sampai lolos.
-# - Fakta akhir (lihat generate.py MORE_ITEMS): contoh "Putin meets Sharif",
-#   "Cloud One hacked", "Settlers burn churches", "Chinese vessels tracked".
+- SKILL.md v1.25 + mapping/news-image.md dibaca; urutan N1–N3 → L2–L5 diikuti.
+  Konten N-side tidak diriset ulang (berita 3 Des, offline + deterministik).
+- `work/probe.py`: ukur SEMUA string terhadap slotnya SEBELUM generate.py
+  ditulis. Hasil awal: 1 gagal (headline kartu 5 "RUSSIA 'STRUGGLING' ON THE
+  FRONT" tidak muat 2 baris 17px di 182px) → dipersingkat jadi "RUSSIA
+  'STRUGGLING'" (atribusi NATO tetap di deck). Setelah itu PROBE LOLOS penuh.
+  Cek glyph: ₹ ada di Liberation Sans Bold (dipakai kotak data kartu 12),
+  tidak ada di Liberation Serif (tidak dipakai di sana); — – · ° ’ “ ” é ≈
+  ada di semua font yang dipakai.
+- Generator baru dari nol (`generate.py`, ~700 baris, PIL, deterministik,
+  offline) — bukan salinan generate.py lama. Semua string diukur terhadap
+  slotnya; script gagal keras bila ada yang meluber (pernah gagal 1× saat
+  build: tagline 15px 354px > slot 349px → turun ke 14px, lalu lolos).
 
-### K3 — Peta: pin Ø22px/16px TIDAK MUAT untuk 28 pin di peta 262×~105px
-# 28 pin Ø22px = 39% luas peta; Eropa (London/Paris/Brussels dalam 4,5°)
-# dan Washington ×3 akan jadi gumpalan merah yang tumpang tindih.
-# Solusi: pin Ø18px + nomor 12px bold putih, dengan nudging anti-tumpang-tindih.
-# PENYIMPANGAN TERCATAT dari floor 16px untuk nomor pin: pada lebar tampil
-# 390px, nomor pin 16px pun (~6px di layar) tidak terbaca kata-per-kata;
-# peta adalah tier struktur+penanda (NV-18.3), bukan tier kata-per-kata.
-# Pin Ø18/12px tetap terbaca pada ukuran penuh 1024px. Dilaporkan ke sesi utama.
-# Pin geografis 28 + legenda 4 (SPACE 3,26; WORLD 9,32) = 32 penanda.
+## L2 — Yang dibangun
 
-### K4 — Cerita #32 (Gukesh–Sindarov): pin dipindah ke legenda WORLD
-# N2 menghitung #32 sebagai ASIA (strip AS 6, GLOBAL 1) TAPI board menaruh
-# pin 32 di legenda WORLD — kontradiksi internal (peta ≠ strip).
-# Sumber tidak menyebut venue pertandingan; menaruh pin di New Delhi = mengarang
-# geografi. Solusi jujur: #32 di legenda WORLD bersama #9 → strip jadi
-# ASIA 5, GLOBAL 2 (total tetap 32). Board + strip diperbarui.
-# Pin geografis: 28. Legenda: SPACE (3, 26), WORLD (9, 32).
+- 3 hero digambar di PIL (1292×368, downscale LANCZOS ke 323×92, tempel 1:1
+  full-bleed, tanpa crop/gap): Capitol (langit krem-biru + kubah + bendera),
+  Kyiv senja oranye (kubah emas + monumen + asap), Clipper (angkasa biru
+  gelap + Bumi + panel surya). Warna atas ketiganya berbeda.
+- 10 thumbnail digambar di PIL (760×216 → 190×54): tower, shield, UN,
+  bridge, elephant, thermometer, derrick, ballot, plane, tv. Latar 4 pastel
+  bersiklus (tetangga selalu beda). Pesawat: sirip ekor + sayap + jendela.
+- Timeline 6 penanda dari 8 jam terverifikasi (lihat board.md): 00:07
+  WASHINGTON, 00:14 MOSCOW, 01:58 BOTSWANA, 02:06 CALIFORNIA, 03:18 MEDELLÍN,
+  20:14 CLIPPER. Tidak dipakai: 02:11 (global, tanpa tempat), 02:33 LONDON
+  (menjaga 6 penanda seperti referensi). TIDAK ADA jam yang dikarang.
+- Peta: konvensi referensi — hanya 12 cerita bergambar yang punya venue
+  di-pin (bukan 28 seperti rebuild 1); daftar bernomor 3 baris + catatan
+  "9, 32 — no place on the map". Pin 3 Atlantic = titik flyby (perkiraan,
+  "±3.200 km barat Afrika" menurut NASA). Geseran nudge maks 11px (pin 6).
+- Baris sumber + jam di bawah deck tiap kartu (format referensi); MORE
+  STORIES tiap item sumber + badge HOW SURE; DATE CHECK prosa 2 baris;
+  HOW SURE grid 2×2; kotak "— END OF THE 3RD — / 32 stories • 9 regions •
+  20 hours" (20 jam = rentang timeline 00:07–20:14).
 
-### K5 — H3 headline dipendekkan: "A SPACECRAFT SWINGS BY EARTH" 480,8px > slot 480px
-# → "SPACECRAFT SWINGS BY EARTH" (~430px). H2 headline tetap (421,7px ✓).
+## L3 — Verifikasi lokal rebuild 2 (sebelum fix; entry final sesudah fix ada di L6)
 
-### K6 — Dek H2/H3 = 1 baris (zona teks 70px tidak muat 2 baris dek)
-# H2: "Attacks across Ukraine; German embassy damaged." (50 karakter, 375px ✓)
-# H3: "Europa Clipper passes 3,200 km over Earth, 20:14 GMT." (54, 411px ✓)
-# Sumber per kartu + H2/H3 DIBATALKAN (tidak muat; sumber di qc-konten.md).
-# H1 tetap memakai sumber "REUTERS".
+- 2 run byte-identical: sha256 `4e2135bfce0f82504c243f1e056e21445456a5da249da8dd7fe9e3a13a07eac4`,
+  294.123 byte (≤1 MiB), 1024×1024 PNG. (Entry ini sekarang tersimpan sebagai
+  `entry-before-fix-more.png`; entry final sesudah fix: sha 376a8990…, L6.)
+- Hitungan: 3 hero + 10 kartu + 19 MORE = 32 cerita; strip region
+  7+2+6+4+2+6+2+2+1 = 32; pin peta 12 + legenda "9, 32".
+- Semua assert muat lolos di generator (wrap gagal keras bila meluber).
+- Cek visual per zona di ukuran tampil (crop top/heroes/cards/more/bottom)
+  + cek 390px (NV-18.3): masthead, tanggal, angka/jam timeline, headline
+  hero/kartu terbaca kata-per-kata; deck/daftar/DATE CHECK/peta memenuhi tier
+  structure+markers. Strip region di 390px kecil (~6px tampil) — skala yang
+  sama dengan layout referensi; titik + angka zona masih bisa dibedakan.
+- Cek profil piksel baris y990–1023 (zona paling padat): celah bersih 4px
+  antara baris HOW SURE ke-2 dan footer, 3px antara footer dan bingkai —
+  tidak ada tumpang-tindih teks.
 
-### K7 — DATE CHECK: butir 1 baris + footer pendek
-# Butir asli ("Buffett d. 1 Dec — NOT today", 28 karakter) tidak muat 1 baris
-# di kolom 146–162px. Butir akhir (Serif 16px, semua ≤143px):
-# "Buffett died 1 Dec" / "Caine died 1 Dec" / "Alaska quake 30 Nov" /
-# "Mexico quake 30 Nov" / "MSF clinic 27 Nov".
-# Footer: "All 32 stories are from 3 December 2026." (2 baris).
+## L4 — Cacat sisa (jujur, tidak disembunyikan)
 
-### K8 — Judul kartu 4 nyaris penuh: "AMERICA'S AIR SYSTEM 'FAILING'" 411px / slot 418px
-# Lolos (7px margin), dibiarkan. Judul kartu 12 memakai DejaVu Serif Bold 24px
-# karena ₹; "₹11,500 CRORE FOR AIR INDIA" = 431,8px > slot 418px → dipendekkan
-# jadi "₹11,500 CR FOR AIR INDIA" (~393px, "CR" = crore, konsisten dengan
-# strip angka). Fallback bila tetap gagal: "RS 11,500 CRORE FOR AIR INDIA".
+1. Peta pendek (58px) — benua terbaca tapi pipih; klaster Eropa pin 2/5/13
+   dan klaster Washington pin 1/4/6 di-nudge sampai 11px dengan garis
+   penuntun (posisi pin 3 Atlantic perkiraan, bukan koordinat pasti).
+2. Nomor pin peta 9px di pin Ø14 (tier structure+markers, skala referensi).
+3. Deck MORE sangat dipersingkat (lihat board.md butir 9) — fakta utuh, kata
+   dipangkas supaya muat 1 baris + badge; beberapa deck kehilangan detail
+   (mis. 27 kehilangan "Kitui", 31 kehilangan "Four Indian women").
+4. DATE CHECK tanpa daftar cerita yang sengaja tidak dimasukkan (mengikuti
+   referensi yang hanya prosa) — daftar itu ada di research/daftar-buangan.md.
+5. Motif gajah kartu 8 paling lemah dari 10 thumbnail (belalai kurva
+   sederhana); masih terbaca sebagai gajah di ukuran tampil.
+6. Langit atas hero 1 sangat pucat — tepi tile didefinisikan garis kartu,
+   bukan kontras gambar (sama seperti gaya referensi).
+7. Nama sumber "tafs" tampil apa adanya di beberapa kartu (nama feed riset
+   terkunci di qc-konten.md — bukan nama outlet umum).
+8. Deck H3 memangkas "on its way to Jupiter" (tidak muat 2 baris).
 
-### K9 — Kartu 58→54px; bawah 184→204px; MORE pitch 18px
-# Judul MORE (18px) + 10 baris MORE (18px) = 198px > zona bawah 184px.
-# Solusi: baris kartu 58→54px (teks kartu muat: kicker 0, headline +14,
-# dek +34, ujung dek ~y0+50 ≤ y0+54; thumb 54×54). Zona bawah jadi 204px:
-# judul MORE y 792, butir mulai 814, pitch 18px, kotak nomor 17×22 (celah 1px).
-# Baris kartu baru: y0 = 518, 572, 626, 680, 734. Kartu 518–788, bawah 788–992.
-# Anggaran-teks-slot diperbarui seperlunya (baris kartu 54px, MORE pitch 18).
+## L6 — FIX ROUND 4 Des 2026 05:07–05:2x WIB (perintah Kevin 05:05 + 05:07 WIB)
 
-### K10 — QC visual ronde 1 (3 perbaikan, 3 Des ~02:40 UTC)
-# (a) Strip H3: crop focus 0,30 memotong wahana di tengah (piring + badan
-# terpotong). Focus → 0,08: piring + badan + panel masuk dalam strip.
-# (b) Peta: siluet benua v1 terlalu kasar (Amerika Utara segitiga) + pin
-# menenggelamkan daratan. Poligon digambar ulang (lebih banyak titik,
-# siluet setia); kotak peta 810–958 (148px); legenda 1 baris.
-# (c) Thumb 12 (pesawat): bentuk lama dibaca sebagai ikan/paus. Digambar ulang:
-# badan kapsul + hidung runcing + sirip ekor + sayap menyapu + kokpit.
+Perintah: "Masih beda win, perbaiki. Lalu karna more stories lebih banyak,
+sesuaikan biar ga dempet. End of the 3rd boleh di hapus supaya storynya ga
+terlalu dempet" + "Sama design nya harus bener bener mirip, please check
+keseluruhan." Kerja di folder ini; backup entry rebuild 2 dibuat dulu
+(`entry-before-fix-more.png`, sha 4e2135bf… = entry sebelum fix).
+`build-v1/` dan `build-v1-rebuild/` tidak disentuh.
 
-### K11 — Rajya Sabha Delimitation Bill: TIDAK ditukar (cek ulang L5, 3 Des ~02:45 UTC)
-# Pencarian ulang: debat berlanjut sampai 02:00 WIB Kamis 3 Des; voting
-# "diharapkan" 3 Des setelah debat + jawaban pemerintah — TAPI tidak ada hasil
-# terkonfirmasi. Satu ringkasan (The Hindu, 2 Des) mengklaim "passed 2 Dec",
-# bertentangan dengan laporan debat berlanjut 3 Des 02:00. HASIL BELUM TERVERIFIKASI.
-# Aturan build: bila ragu tanggal, BUANG. Butir #29 (SVNS Cape Town) TETAP.
-# Bila hasil terverifikasi 3 Des sebelum submit, penukaran tetap dimungkinkan (V2).
+### Yang diubah (semua di generate.py + work/probe.py, lalu regenerate)
 
-## L4 — QC (3 Des ~02:40 UTC)
-# Verifikasi lokal (oleh builder, dari disk + render):
-# - entry.png 1024×1024 PNG, 431.232 byte ≤ 1 MiB ✓ (PNG, bukan JPEG).
-# - 2 run generate.py byte-identik (sha256 4ff71712d4b8d4276503e4bec2743124257ecbb61ffa37bd453f0df90dea0d71) ✓.
-# - main.ts 2 run byte-identik, sha sama dengan entry.png ✓.
-# - Hitung: hero 3 + kartu 10 + MORE 19 = 32 cerita; pin peta 28 + legenda 4 = 32;
-#   strip region 7+2+6+4+2+5+2+2+2 = 32 ✓ (semua cocok).
-# - 5 aturan keras: (1) isi penuh — tidak ada zona kosong (66,4% piksel krem
-#   adalah latar antar-elemen, bukan area kosong); (2) gambar terpotong tepat
-#   di tile (paste koordinat eksak); (3) tidak ada label menutupi gambar
-#   (semua teks di zona teks); (4) margin luar 16px, celah antar-zona ≥8px;
-#   (5) konsep beda bentuk dari pemenang ni21 (banner lead vs 3 hero sejajar).
-# - 390px: masthead, tanggal, semua headline, angka besar, strip region,
-#   struktur MORE/peta/DATE CHECK terbaca; teks 16px di batas keterbacaan
-#   (tier kata-per-kata NV-18.3 terpenuhi untuk masthead/tanggal/headline/
-#   judul zona/angka besar).
-# - Ronde 1 menemukan 3 cacat → diperbaiki (K10): crop H3, siluet peta,
-#   thumb pesawat. Ronde 2: semua crop dicek ulang (H1, H3, kartu kiri+kanan,
-#   peta, MORE/DATE CHECK) — LULUS.
-# - PENYIMPANGAN TERCATAT (dilaporkan ke sesi utama, bukan disembunyikan):
-#   nomor pin peta 12px (floor 16px) — lihat K3.
-# - Rajya Sabha: TIDAK ditukar (K11) — hasil belum terverifikasi.
-# - Kit check + bundle: menunggu sesi utama (subagent tidak boleh bundle
-#   sendiri — usage rows baru ditulis setelah run selesai, RULES.txt).
-#   Bundle --dry-run dijalankan untuk verifikasi sesi ditemukan (lihat laporan).
+1. MORE STORIES — keluhan utama. Kotak "— END OF THE 3RD —" DIHAPUS
+   (Kevin explicitly boleh hapus). Pitch 32 → 40 (celah visual antar-item
+   ~5px → ~13px), kolom 7/7/5 → 7/6/6, judul naik ke y592, garis pindah ke
+   BAWAH judul (y615) seperti referensi (sebelumnya garis di atas judul).
+   19 item tetap semua; fakta + sumber + badge tidak berubah.
+2. Hero — kartu 216 → 172px: headline 23px/2 baris → 19px/1 BARIS (seperti
+   referensi); deck 15 → 14px; sumber 12 → 11px. H1 headline dipersingkat
+   "PEACE TALKS GET “VERY POSITIVE”" → "PEACE TALKS “VERY POSITIVE”"
+   (diukur 304px di slot 315px; "GET" bukan isi berita).
+3. Masthead — garis 2px di bawah masthead DIHAPUS (referensi tidak punya);
+   tanggal tanpa koma ("THURSDAY 3 DECEMBER 2026", seperti referensi).
+4. Timeline — judul+label naik ke y78 (di ATAS garis y98, seperti
+   referensi); penanda digeser ke x 265/400/530/660/795/945 (judul referensi
+   177px, bukan 164px seperti perkiraan awal — generator gagal keras 1×
+   karena tabrakan, lalu pusat digeser dan lolos).
+5. Region strip — font 15 → 13, titik 10 → 8px (seperti referensi).
+6. Kartu kecil — deck 14 → 13px; baris naik (R1 y286, R2 y438).
+7. Bawah — garis y897; peta 58 → 62px (y903–965); DATE CHECK y901,
+   HOW SURE y953, footer y1002.
+8. probe.py diselaraskan ke ukuran font baru (headline hero 19px/1 baris,
+   deck hero 14px, deck kartu 13px, region 13px, tanggal tanpa koma; cek
+   endbox dibuang).
 
-## L5 — Repo + bundle dry-run + kit check (3 Des ~02:50 UTC)
-# Repo: https://github.com/oraybora-source/news-image-20261203-v1
-#   dibuat 2026-12-03T00:40:13Z (setelah buka 00:00:00Z) ✓, publik ✓.
-#   Commit b6e0e478b042c2bf8ba7aef203d31965ccf2a9d4 (main), 15 file, 8.112.128 byte.
-#   Isi: main.ts (31 baris, 2× tulis), entry.png, generate.py (653 baris),
-#   README.md, LICENSE (MIT, SPDX), .makefun/owner.json (HBoMuuEjkLr5c9Pne2sYJsYnSMe5m2bsEvjm3hYrWfoS),
-#   assets/ (3 hero), docs/ (brief, board, build-log, research).
-# Kit check (tanpa transkrip — bundle milik sesi utama):
-#   PASS: competition_open, snapshot (dalam caps), license_osi (MIT),
-#         entrypoint (main.ts, node22).
-#   FAIL: transcripts_present (tidak ada transkrip — diharapkan; bundle oleh sesi utama).
-#   14 skipped (semua cek transkrip). 5 dicek saat submit (repo_public,
-#   repo_owner, repo_created_after_open, commit_in_repo, duplicate_snapshot —
-#   semuanya terpenuhi dari fakta: publik, owner.json ter-commit, dibuat
-#   00:40 UTC, commit b6e0e47 ter-push, file orisinal).
-#   Catatan check: 988 baris terhitung, 2 baris starter kit dikeluarkan
-#   (main.ts memakai pola import starter); tanpa transkrip semuanya "absent".
-# Bundle --dry-run (exit 0): menemukan TEPAT 2 sesi — induk
-#   4d07c38e-0974-4425-bff4-e0cd1115375c (18 turn, 59 baris) + subagent ini
-#   67ef351c-2617-49d7-9ca6-4e3c68f09dc1 (97 turn, 429 baris).
-#   Instruction files: system_prompt.md + AGENTS.md.
-#   0 usage rows attached (diharapkan — ditulis setelah run selesai).
-#   Peringatan untuk sesi utama saat bundle nyata: (a) run-record prompt
-#   terbaca "Gas, lanjut gabung transkrip" dari sesi induk — pastikan prompt
-#   run record = prompt pembuka milik Kevin untuk build ini; (b) pencarian
-#   sesi berhenti di budget (2000 file) + 1 sesi >256 MiB tidak dicari —
-#   bila check nyata meminta sesi yang menulis file yang build ini baca,
-#   tambahkan dengan --session; (c) 3 sesi tiny-spreadsheet 2 Des (sebelum
-#   buka) SUDAH dikeluarkan dengan benar (thinking_in_window).
-# SUBMIT: TIDAK dilakukan — menunggu Gas pemilik + owner lock (lihat bawah).
+### Cacat yang ketangkap SELAMA fix (bukan dari Kevin)
 
-## OPEN (untuk sesi utama)
-# 1. Owner lock art direction MASIH BELUM DIKUNCI PEMILIK — minta Gas lock
-#    sebelum submit (build L3 jalan di atas rubrik + tie-break sebagai dasar
-#    interim, sesuai rencana sesi utama; BUKAN pengganti lock).
-# 2. Bundle nyata + check + submit oleh sesi utama setelah run ini selesai:
-#    usage rows subagent baru ditulis saat run selesai; sesi utama menjalankan
-#    SELECT muse.db dengan agent_id induk + subagent ini, bundle dengan
-#    --muse-usage (+ --model <id persis dari usage row>), lalu check ulang
-#    sampai lolos, lalu submit (hanya setelah Gas pemilik).
-# 3. Penyimpangan tercatat: nomor pin peta 12px (floor 16px) — K3.
-# 4. Rajya Sabha: tidak ditukar (K11); bila hasil terverifikasi 3 Des sebelum
-#    submit, penukaran #29 → Delimitation Bill dimungkinkan (V2).
+- Versi pertama fix menaruh judul+label timeline di y94 — TERNYATA titik
+  merah + garis y98 memotong glif teks (titik menutupi huruf tengah tiap
+  label: "W**A**SHINGTON", "M**O**SCOW", dst.). Ketahuan dari crop top
+  sebelum lapor; diperbaiki (judul+label ke y78), regenerate, verifikasi
+  ulang. Entry dengan cacat ini TIDAK pernah dikirim ke Kevin (sha
+  6451f5d2… hanya ada di disk sebagai run menengah; entry final 376a8990…).
 
-## Hero images (digenerate di dalam sesi, L3)
-#   (flat editorial, krem + biru pucat, bendera merah, tanpa teks/orang — BAGUS)
-# H2 Kyiv: assets/media-generation-hero2-kyiv-0-65f916a5-867d-4382-a596-3002de8ae7e6.png
-#   (skyline Kyiv senja oranye, 3 kolom asap, tanpa teks/orang — BAGUS)
-# H3 Clipper: assets/media-generation-hero3-clipper-0-75e2e0f0-6524-4c78-bd7b-9737a50766ee.png
-#   (wahana + Bumi, biru gelap, tanpa teks/orang — BAGUS)
-# Ketiganya satu bahasa ilustrasi flat-ink yang konsisten. Warna atas ketiganya
-# berbeda (biru pucat / oranye / biru gelap) ✓.
+### Verifikasi lokal (semua lolos, entry final)
 
-## Font
-# Masthead/headline/dek: Liberation Serif Bold/Regular.
-# Kicker/label/strip region: Liberation Sans Bold.
-# Angka besar: DejaVu Serif Bold 30px. Nomor pin: DejaVu Sans Bold 12px.
-# Kota MORE: Noto Sans Display Condensed Bold 16px. Fakta MORE: Liberation Serif 16px.
-# ₹ hanya ada di DejaVu/Noto — JANGAN pakai Liberation untuk teks ber-₹.
+- 2 run byte-identical: sha256 `376a8990cca383ea4ff4d509b1a07629770afa2980f0ff00d367cce81bfc2b8e`,
+  281.394 byte (≤1 MiB), 1024×1024 PNG.
+- Hitungan: 3 hero + 10 kartu + 19 MORE = 32 cerita; strip region
+  7+2+6+4+2+6+2+2+1 = 32; pin peta 12 + legenda "9, 32".
+- probe.py LOLOS penuh; semua assert muat lolos di generator.
+- Cek visual per zona di ukuran tampil (crop fix-top/cards/more/bottom) +
+  cek 390px (NV-18.3): masthead/tanggal/headline hero+kartu+MORE terbaca;
+  timeline + strip region tier structure+markers (sama seperti referensi).
+  MORE tidak dempet lagi (celah antar-item ~13px, tidak ada teks bersentuhan).
+- Profil piksel: garis timeline y98, batas hero y280, batas kartu y434/586,
+  garis MORE y615, garis bawah y897, peta y903–965 — semua di posisi yang
+  direncanakan; kotak nomor MORE col 0 di y619/659/699/739/779/819/859
+  (pitch 40).
+
+### Cacat sisa (jujur — sebagian sudah ada di rebuild 2, tidak memburuk)
+
+1. Pitch MORE 40 vs referensi 50 (19 item vs 17, format 2 baris vs 3) —
+   tidak bisa ditutup tanpa buang item atau tambah baris deck (ruang tidak
+   ada). Celah visual setara (~9px vs ~8px di referensi).
+2. Kartu hero 172 vs 162px (gambar 92 vs 87px) — mengubahnya berarti
+   menggambar ulang seni dengan aspek berbeda.
+3. Peta 62 vs 65px (3px) — tidak terlihat di ukuran tampil.
+4. Nomor pin peta 9px (tier structure+markers); deck MORE 27 kehilangan
+   "Kitui", 31 kehilangan "Four Indian women"; motif gajah terlemah; langit
+   hero 1 pucat; sumber "tafs" apa adanya; deck H3 tanpa "on its way to
+   Jupiter" (semua sama seperti L4, tidak berubah).
+5. DATE CHECK 2 baris tanpa daftar cerita yang dikeluarkan — SAMA seperti
+   referensi (bukan selisih).
+
+## L7 — Art pass (Gas Kevin 4 Des 2026 05:26 WIB, tap opsi "Perbaiki gambar dulu")
+
+Perintah: gambar ulang 3 hero + thumbnail terlemah jadi SCENE yang lebih kaya
+seperti referensi (referensi = adegan: subjek + lingkungan + pelaku), TANPA
+mengubah layout/teks/fakta/geometri apa pun. Backup dulu entry sebelum art
+pass ke `entry-before-fix-art.png` (sha 376a8990… terverifikasi sama).
+
+Yang digambar ulang di `generate.py` (hanya 6 fungsi gambar; semua kode teks +
+geometri tidak disentuh):
+1. **Hero 1 Capitol** — langit sore hangat (biru baja -> krem keemasan,
+   TIDAK pucat lagi) + matahari + halo + burung + siluet kota berjendela +
+   pohon rindang kiri/kanan + tiang bendera di tepi jalan + kubah BER-RUSUK
+   (garis kipas) + 4 orang kecil di halaman (siluet, seperti adegan pemilih
+   di referensi) + tangga 3 anak (diperbaiki: loop lama menggambar 3 bar
+   bertumpuk di y yang sama).
+2. **Hero 2 Kyiv** — matahari + halo besar + 3 kolom asap + skyline lebih
+   banyak gedung dengan JENDELA MENYALA + gereja ke-2 (2 kubah) + salib di
+   kubah + monumen + atap depan + cerobong + lampu jalan menyala.
+3. **Hero 3 Clipper** — nebula samar + bintang berkilau (salib) + halo
+   atmosfer Bumi + sisi malam Bumi (bayangan kanan) + lintasan putus-putus
+   menuju Bumi + wahana LEBIH BESAR dengan badan EMAS (seperti aslinya) +
+   panel surya lebih lebar + boom magnetometer + kotak sensor.
+4. **Thumbnail gajah (kartu 8)** — savana Kalahari lengkap: langit hangat +
+   matahari + 2 akasia kanopi datar + tanah kering + rumpun rumput + ANAK
+   GAJAH di belakang (kedalaman) + gajah besar: telinga kipas berlipat,
+   belalai tebal melengkung ke tanah (ujung menekuk), 2 gading, mata +
+   highlight, 4 kaki + kuku, ekor + debu di kaki.
+5. **Thumbnail jembatan (kartu 7)** — langit + bukit + jalan raya (aspal +
+   garis putus + 2 mobil) + lengkung ecoduct (mahkota diturunkan ke y~90
+   supaya ada ruang langit di atasnya — versi pertama menaruh rusa/pohon
+   melayang di lubang lengkung, ketahuan saat cek visual, diperbaiki) +
+   semak + pohon DI ATAS dek + RUSA bertanduk menyeberang di tengah dek.
+6. **Thumbnail menara (kartu 4)** — langit senja + awan + landasan (aspal +
+   garis tengah + lampu tepi kuning) + menara (kolom + kabin kaca menyala +
+   beacon merah + antena radar) + PESAWAT di landasan (badan + garis biru +
+   jendela + ekor + sayap + roda) + windsock oranye.
+
+Verifikasi L7:
+- 2 run byte-identical: sha256
+  `534fefe6031cfafafd935053e07d97a3612739d990644273480d820b999b610c`,
+  308.602 byte (<=1 MiB).
+- Hitungan: 3 hero + 10 kartu + 19 MORE = 32 cerita; pin peta 12 (assert +
+  cetak generator lolos; tidak ada string yang diubah jadi tidak ada yang
+  bisa meluber — assert ukur tetap jalan saat generate).
+- Cek visual per zona di ukuran tampil (`work/art-heroes.png`,
+  `work/art-cards1.png`, `work/art-cards2.png`): ketiga hero jelas lebih
+  kaya dan tetap terbaca (subjek utuh, tidak ada elemen menutupi subjek
+  utama); gajah terbaca sebagai gajah (telinga + belalai + gading); rusa
+  terlihat di tengah jembatan; pesawat + menara jelas.
+- Cek 390px (`work/art-390px.png`, NV-18.3): masthead/tanggal/headline
+  hero+kartu+MORE terbaca kata-per-kata; deck/daftar/peta tier
+  structure+markers — sama seperti L6 (teks tidak berubah).
+
+Cacat sisa (jujur):
+1. Langit hero 1 masih lebih terang dari referensi (tetap hangat, tidak pucat).
+2. Bumi hero 3 hanya terlihat sebagai sabit tipis di tepi bawah tile
+   (busur besar, puncak di y~75 dari 92px) — awan + daratan tetap terbaca.
+3. Rusa di jembatan kecil (tampilkan ~19px) — terbaca sebagai hewan,
+   tanduk hanya samar di ukuran tampil.
+4. Belalai gajah: garis tepi gelap (bayangan) masih terlihat sebagai garis,
+   bukan gradasi halus.
+5. Sumber "tafs" + stempel jam sama di beberapa kartu + deck MORE yang
+   dipangkas + nomor pin 9px — TIDAK diubah (urusan konten, bukan gambar;
+   sesuai perintah).
+
+## L8 — Kotak DATE CHECK + perbaikan header (Kevin 4 Des 2026 05:29 + 05:30 WIB)
+
+Dua temuan Kevin yang luput dari cek sebelumnya — keduanya BENAR setelah
+diukur langsung dari referensi:
+
+### L8a — DATE CHECK dalam kotak (05:29 WIB)
+Referensi: DATE CHECK di dalam KOTAK border 1px hitam (diukur: x444–1012,
+y925–968; judul merah 16px + prosa Serif 13px 2 baris di dalam, padding
+~8px). Kita sebelumnya polos tanpa kotak. Perbaikan: kotak border 1px
+(x444–1012, y901–961) mengelilingi DATE CHECK; prosa dirapatkan ke leading
+13 (y927/940); HOW SURE digeser +14/+13/+12 (judul y967, grid y979/991);
+footer digeser ke y1006. Judul + prosa + HOW SURE + footer TIDAK diubah
+isinya. Kotak tidak menabrak garis pembatas y897 (celah 4px) atau HOW SURE
+(celah ~6px ke judul). Catatan: kotak kita 60px vs referensi 43px (konten
+lebih longgar) dan posisinya lebih tinggi karena MORE kita berakhir lebih
+tinggi (878 vs ~920). Bonus temuan saat mengukur: referensi JUGA punya kotak
+peta (x12–432, y925–991) — TIDAK ditambahkan (di luar scope perintah;
+dicatat di sini supaya tidak luput lagi).
+
+### L8b — Header (05:30 WIB, "beda banget")
+Diukur dari referensi sebelum mengubah (semua angka di bawah hasil ukur):
+1. **Region strip**: referensi rata KIRI x12–992, font ~12 REGULAR (bukan
+   bold), titik Ø8, garis 1px di bawah strip (y29). Kita sebelumnya TERPUSAT,
+   Sans Bold 13, tanpa garis. Perbaikan: Sans 12 regular, rata kiri +
+   justified penuh x12–1012 (celah antar-item diratakan), titik Ø8,
+   garis 1px di bawah strip. Strip digeser naik (teks y9, garis y21)
+   supaya masthead muat — margin atas 9px vs referensi ~17px (dicatat).
+2. **Masthead**: ukuran SAMA (glif referensi y42–96 lebar 334; kita y38–89
+   lebar 346) — yang beda BOBOT: densitas referensi ~16.2% vs kita 23.3%
+   (SERIF_B(56) terlalu tebal). Perbaikan: Noto Serif Display
+   CondensedLight 68 (densitas ~16.7%, lebar 333 — hampir persis). Ukuran
+   70 sempat dicoba dulu (glif y42–92) tapi MENABRAK label timeline y78
+   (ketahuan dari crop sebelum lapor; diperbaiki ke 68 + strip digeser
+   naik). Glif akhir y25–74: posisi vertikal lebih tinggi dari referensi
+   (42–96) karena layout kita tidak punya ruang 17px ekstra di header —
+   timeline kita di y78, referensi ~y103. Ukuran + bobot sudah sama.
+3. **Bingkai halaman**: kita punya garis hitam 3px mengelilingi SELURUH
+   halaman (terdeteksi di tepi 0–2px dan 1021–1023px); referensi TIDAK
+   punya. Dihapus.
+4. **Timeline**: penanda menumpuk kiri (00:07–03:18) + gap besar ke 20:14
+   — TIDAK diubah: 6 jam itu jam terverifikasi yang memang menumpuk pagi
+   + Clipper malam. Referensi tersebar merata karena jamnya tersebar.
+   JANGAN karang jam baru. Garis timeline 1px abu-abu y98 dibiarkan
+   (referensi sedikit lebih tebal — beda ≤1px, tidak diubah).
+
+Verifikasi L8:
+- 2 run byte-identical: sha256
+  `dfec97ec9c08b58a298bcae2a28c64bf7ef3936523c5d5894c644c86af318394`,
+  307.919 byte (<=1 MiB).
+- Hitungan: 3 hero + 10 kartu + 19 MORE = 32 cerita; pin peta 12 (assert
+  generator lolos; tidak ada string yang diubah).
+- Cek visual per zona (`work/new-header2.png`, `work/new-bottom2.png`):
+  strip rata kiri penuh + garis; masthead ringan Didone, tidak ada
+  tumpang-tindih (strip 9–17, garis 21, glif masthead 25–74, label
+  timeline 80–89 — celah 4px/4px/6px); kotak DATE CHECK bersih; HOW SURE
+  + footer tidak bertabrakan (kotak bawah 961, judul HOW SURE ~970,
+  grid berakhir ~1005, footer 1008–1017).
+- Cek 390px (`work/new-390px2.png`, NV-18.3): masthead/tanggal/headline
+  hero+kartu+MORE terbaca kata-per-kata; deck/daftar/peta tier
+  structure+markers — sama seperti L6/L7 (teks tidak berubah).
+
+Cacat sisa (jujur, tambahan dari L7):
+1. Masthead vertikal lebih tinggi (glif y25–74 vs referensi 42–96) + margin
+   atas strip 9px vs ~17px — lihat butir L8b-2 di atas.
+2. Kotak DATE CHECK 60px vs referensi 43px (lihat L8a).
+3. Peta referensi punya kotak sendiri (x12–432, y925–991) — kita tidak
+   (di luar scope; dicatat).
+4. Garis timeline kita 1px abu-abu vs referensi sedikit lebih tebal.
+5. Sisa dari L7 tidak berubah (langit hero 1 masih lebih terang; Bumi hero 3
+   sabit tipis; rusa kecil; garis tepi belalai; "tafs"; deck MORE 27/31;
+   pin 9px).
+
+## L5 — Batas yang dipatuhi
+
+TIDAK commit, TIDAK bundle, TIDAK check, TIDAK submit. Repo `repo-v1/` tidak
+disentuh. `build-v1/` (R2) dan `build-v1-rebuild/` (rebuild 1) tidak ditimpa —
+keduanya utuh sebagai cadangan. Entry baru hanya ada di folder rebuild 2 ini.
+Langkah selanjutnya ada di tangan parent: tunjukkan entry.png ini ke Kevin
+dulu sebelum submit apa pun.
+
+## Berkas
+
+- `entry.png` — entry baru SESUDAH art pass + kotak DATE CHECK + header (sha256 dfec97ec…, 307.919 byte)
+- `entry-before-fix-art.png` — backup entry sebelum art pass (sha256 376a8990…, 281.394 byte)
+- `entry-before-fix-more.png` — backup entry rebuild 2 sebelum fix MORE (sha256 4e2135bf…, 294.123 byte)
+- `generate.py` — generator (diperbarui: 6 fungsi gambar + strip/masthead/box)
+- `board.md` — geometri as-built + tabel perbandingan per zona vs referensi
+- `build-log.md` — log ini
+- `work/probe.py` + crop cek visual (`fix-top.png`, `fix-cards.png`,
+  `fix-more.png`, `fix-bottom.png`, `entry-390px.png`,
+  `ref-*.png` = crop referensi untuk pengukuran; `art-heroes.png`,
+  `art-cards1.png`, `art-cards2.png`, `art-390px.png` = cek visual art pass;
+  `ref-header.png`, `ours-header.png`, `ref-masthead-zoom.png`,
+  `ref-datecheck-box.png`, `new-header2.png`, `new-bottom2.png`,
+  `new-390px2.png` = cek visual L8)
